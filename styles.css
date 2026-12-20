@@ -419,21 +419,4 @@ button:hover { background: #555; }
   transform: rotate(calc(var(--open) * -38deg));
 }
 
-/* Shake until the user has tried it, to show the mouth can be moved */
-.talking-head.jiggle {
-  animation: head-shake 0.7s ease-in-out;
-}
 
-@keyframes head-shake {
-  0%, 100% { transform: translateX(0) rotate(0deg); }
-  12% { transform: translateX(-6px) rotate(-2deg); }
-  28% { transform: translateX(6px)  rotate(2deg); }
-  44% { transform: translateX(-6px) rotate(-2deg); }
-  60% { transform: translateX(5px)  rotate(1.5deg); }
-  76% { transform: translateX(-3px) rotate(-1deg); }
-  90% { transform: translateX(1px)  rotate(0.4deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .talking-head.jiggle { animation: none; }
-}
