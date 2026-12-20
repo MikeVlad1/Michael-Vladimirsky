@@ -117,11 +117,21 @@ body {
   width: 100%; 
   height: auto;
   border-radius: 10px;
-  transition: transform 0.6s ease;
 }
 
-.column img:hover {
-  transform: scale(1.9) rotate(360deg);
+/* One-shot spin + enlarge. script.js adds .spin on mouse-over and removes it
+   when the animation ends, so the full animation plays even if the cursor
+   only brushes the letter. */
+.column img.spin {
+  position: relative;
+  z-index: 5; /* enlarged letter draws over its neighbours */
+  animation: letter-spin 1.2s ease-in-out;
+}
+
+@keyframes letter-spin {
+  0%   { transform: scale(1)   rotate(0deg); }
+  50%  { transform: scale(1.9) rotate(180deg); }
+  100% { transform: scale(1)   rotate(360deg); }
 }
 
 /* 2x2 Grid for About Page Images */
@@ -360,6 +370,6 @@ button:hover { background: #555; }
 
 @media (prefers-reduced-motion: reduce) {
   .belt-inner { animation: none; }
-  .column img:hover,
+  .column img.spin { animation: none; }
   .tablink:hover { transform: none; }
 }
