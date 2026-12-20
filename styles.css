@@ -128,6 +128,19 @@ body {
   animation: letter-spin 0.8s ease-in-out;
 }
 
+/* Same spin on the portrait, with a smaller enlarge so it stays on screen */
+.text-content img.spin {
+  position: relative;
+  z-index: 5;
+  animation: face-spin 0.8s ease-in-out;
+}
+
+@keyframes face-spin {
+  0%   { transform: scale(1)   rotate(0deg); }
+  50%  { transform: scale(1.4) rotate(180deg); }
+  100% { transform: scale(1)   rotate(360deg); }
+}
+
 @keyframes letter-spin {
   0%   { transform: scale(1)   rotate(0deg); }
   50%  { transform: scale(1.9) rotate(180deg); }
@@ -370,6 +383,7 @@ button:hover { background: #555; }
 
 @media (prefers-reduced-motion: reduce) {
   .belt-inner { animation: none; }
-  .column img.spin { animation: none; }
+  .column img.spin,
+  .text-content img.spin { animation: none; }
   .tablink:hover { transform: none; }
 }
