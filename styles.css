@@ -397,8 +397,7 @@ button:hover { background: #555; }
 .talking-head.dragging { cursor: grabbing; }
 .talking-head:focus-visible { outline: 2px dashed #555; outline-offset: 6px; }
 
-.talking-head img,
-.talking-head svg {
+.talking-head img {
   position: absolute;
   top: 0;
   left: 0;
