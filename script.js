@@ -42,90 +42,95 @@ document.querySelectorAll(".column img").forEach(function(letter) {
   });
 });
 
-// Talking head: press and drag the portrait (any direction) and it talks,
-// like the Canadians on South Park: while the pointer keeps moving, the mouth
-// keeps opening and closing; faster dragging talks a little faster. It eases
-// shut when you stop or let go. Arrow keys / space also work.
+// Talking head, like the Canadians on South Park: the top half of the head
+// flaps on a hinge at the back, snapping fully open and fully shut (never
+// partway). It talks on its own in bursts. Press and drag it (any direction)
+// to make it talk continuously while the pointer moves; faster drag talks a
+// little faster. Arrow keys / space hold the mouth open.
 (function() {
   var head = document.getElementById("talkingHead");
   if (!head) { return; }
 
-  var BASE_HZ = 2;        // talking speed at a slow drag (open-close cycles per second)
-  var MAX_HZ = 3.5;       // talking speed cap at a fast drag
-  var IDLE_MS = 160;      // stop talking this long after the pointer stops moving
-  var JIGGLE_MS = 5000;   // reminder jiggle interval
+  var reduceMotion = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  var open = 0, phase = 0, speed = 0, lastX = 0, lastY = 0, lastMove = 0, lastT = 0;
-  var dragging = false, talking = false, animFrame = null;
+  var IDLE_MS = 160;                   // drag talking stops this long after the pointer stops
+  var FLAP_OPEN_MS = 170;              // auto-talk: time held open per flap
+  var FLAP_SHUT_MS = 130;              // auto-talk: time held shut between flaps
+  var BURST_FLAPS = [3, 6];            // auto-talk: flaps per burst (min, max)
+  var PAUSE_MS = [1100, 2300];         // auto-talk: pause between bursts (min, max)
 
+  var open = 0, speed = 0, lastX = 0, lastY = 0, lastMove = 0;
+  var dragging = false, keyHeld = false;
+  var autoTimer = null, dragTimer = null;
+
+  function rand(range) { return range[0] + Math.random() * (range[1] - range[0]); }
   function setOpen(v) {
-    open = Math.max(0, Math.min(1, v));
+    open = v ? 1 : 0;
     head.style.setProperty("--open", open);
   }
 
-  function stopLoop() { cancelAnimationFrame(animFrame); animFrame = null; }
+  // ---- Auto-talk: bursts of snap-open / snap-shut flaps, then a pause ----
+  function stopAuto() { clearTimeout(autoTimer); autoTimer = null; setOpen(0); }
 
-  // Ease the mouth shut
-  function closeSmoothly() {
-    stopLoop();
-    (function step() {
-      if (talking) { return; }
-      var next = open * 0.75;
-      setOpen(next < 0.01 ? 0 : next);
-      if (open > 0) { animFrame = requestAnimationFrame(step); }
+  function startAuto() {
+    if (reduceMotion || dragging || keyHeld) { return; }
+    clearTimeout(autoTimer);
+    var flaps = Math.round(rand(BURST_FLAPS));
+    (function flap() {
+      if (dragging || keyHeld) { return; }
+      if (flaps-- <= 0) {
+        setOpen(0);
+        autoTimer = setTimeout(startAuto, rand(PAUSE_MS));
+        return;
+      }
+      setOpen(1);
+      autoTimer = setTimeout(function() {
+        setOpen(0);
+        autoTimer = setTimeout(flap, FLAP_SHUT_MS);
+      }, FLAP_OPEN_MS);
     })();
   }
 
-  // Talking loop: runs while the pointer is down. The mouth cycles smoothly
-  // closed -> open -> closed for as long as the pointer is moving.
-  function talkLoop(now) {
-    var dt = Math.min(now - lastT, 50) / 1000;
-    lastT = now;
+  // ---- Drag-talk: flap for as long as the pointer keeps moving ----
+  function dragFlap() {
     if (!dragging) { return; }
-    var moving = now - lastMove < IDLE_MS;
-    if (moving) {
-      var hz = Math.min(MAX_HZ, BASE_HZ + speed * 1.5); // speed in px/ms
-      phase += hz * dt;
-      setOpen((1 - Math.cos(phase * 2 * Math.PI)) / 2);
+    if (performance.now() - lastMove < IDLE_MS) {
+      setOpen(open ? 0 : 1);
+      var half = Math.max(140, 250 - speed * 70); // ms per open or shut
+      dragTimer = setTimeout(dragFlap, half);
     } else {
-      // pointer is still: finish the current cycle by easing shut
-      var next = open * 0.8;
-      setOpen(next < 0.01 ? 0 : next);
-      if (open === 0) { phase = 0; }
+      setOpen(0);
+      dragTimer = null; // pointermove restarts it
     }
-    animFrame = requestAnimationFrame(talkLoop);
   }
 
   function release() {
     dragging = false;
-    talking = false;
+    clearTimeout(dragTimer); dragTimer = null;
     head.classList.remove("dragging");
-    closeSmoothly();
+    setOpen(0);
+    autoTimer = setTimeout(startAuto, 900);
   }
 
   head.addEventListener("pointerdown", function(e) {
     dragging = true;
-    talking = true;
-    lastX = e.clientX; lastY = e.clientY;
-    lastMove = 0; speed = 0; phase = 0;
+    stopAuto();
+    lastX = e.clientX; lastY = e.clientY; lastMove = 0; speed = 0;
     head.classList.add("dragging");
-    head.classList.remove("jiggle");
-    stopLoop();
     head.setPointerCapture(e.pointerId);
     e.preventDefault();
-    lastT = performance.now();
-    animFrame = requestAnimationFrame(talkLoop);
   });
 
   head.addEventListener("pointermove", function(e) {
     if (!dragging) { return; }
     var now = performance.now();
     var dist = Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY);
-    var dt = Math.max(1, now - lastMove);
     if (dist > 0) {
-      // smoothed pointer speed in px/ms
-      speed = 0.7 * speed + 0.3 * Math.min(3, dist / Math.min(dt, 50));
+      var dt = Math.min(50, Math.max(1, now - lastMove));
+      speed = 0.7 * speed + 0.3 * Math.min(3, dist / dt); // px/ms, smoothed
       lastMove = now;
+      if (!dragTimer) { setOpen(1); dragTimer = setTimeout(dragFlap, 200); }
     }
     lastX = e.clientX; lastY = e.clientY;
   });
@@ -135,29 +140,25 @@ document.querySelectorAll(".column img").forEach(function(letter) {
 
   head.addEventListener("keydown", function(e) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === " ") {
-      talking = true;
-      stopLoop();
+      keyHeld = true;
+      stopAuto();
       setOpen(1);
       e.preventDefault();
     }
   });
-
   head.addEventListener("keyup", function(e) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === " ") {
-      talking = false;
-      closeSmoothly();
+      keyHeld = false;
+      setOpen(0);
+      autoTimer = setTimeout(startAuto, 900);
     }
   });
 
-  // Jiggle left and right every 5 seconds to hint that the head is clickable
-  head.addEventListener("animationend", function() {
-    head.classList.remove("jiggle");
+  // Pause the idle talking while the tab is hidden
+  document.addEventListener("visibilitychange", function() {
+    if (document.hidden) { if (!dragging && !keyHeld) { stopAuto(); } }
+    else if (!dragging && !keyHeld) { startAuto(); }
   });
-  setInterval(function() {
-    if (!dragging && !talking && open === 0 && !document.hidden) {
-      head.classList.remove("jiggle");
-      void head.offsetWidth; // restart the animation
-      head.classList.add("jiggle");
-    }
-  }, JIGGLE_MS);
+
+  autoTimer = setTimeout(startAuto, 800);
 })();
