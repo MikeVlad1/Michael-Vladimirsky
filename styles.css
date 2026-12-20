@@ -341,8 +341,8 @@ button:hover { background: #555; }
 }
 
 /* About page portrait */
-.text-content img,
-.text-content video {
+.text-content > img,
+.text-content > video {
   display: block;
   width: 100%;
   max-width: 420px;
@@ -372,4 +372,69 @@ button:hover { background: #555; }
   .belt-inner { animation: none; }
   .column img.spin { animation: none; }
   .tablink:hover { transform: none; }
+}
+
+
+/* =========================================
+   TALKING HEAD (home page portrait)
+   Cut along the lips: the top half of the head hinges open when dragged down.
+   Image is 505 x 494 px; the cut runs from (0, 151) to (505, 389) in image px.
+   ========================================= */
+
+.talking-head {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto 1rem;
+  aspect-ratio: 505 / 494;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  --open: 0; /* 0 = closed, 1 = fully open; set by script.js */
+}
+
+.talking-head.dragging { cursor: grabbing; }
+.talking-head:focus-visible { outline: 2px dashed #555; outline-offset: 6px; }
+
+.talking-head img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* Lower half is clipped slightly above the cut so no seam shows when closed */
+.talking-head .head-bottom {
+  clip-path: polygon(0 30%, 100% 78.2%, 100% 100%, 0 100%);
+}
+
+.talking-head .head-top {
+  clip-path: polygon(0 0, 100% 0, 100% 78.74%, 0 30.57%);
+  transform-origin: 27.3% 43.7%; /* hinge at the back of the head (left edge, on the cut line) */
+  transform: rotate(calc(var(--open) * -38deg));
+}
+
+/* Shake until the user has tried it, to show the mouth can be moved */
+.talking-head.nudge {
+  animation: head-shake 3.5s ease-in-out 1s infinite;
+}
+
+@keyframes head-shake {
+  0%, 16%, 100% { transform: translateX(0) rotate(0deg); }
+  2%  { transform: translateX(-5px) rotate(-1.8deg); }
+  4%  { transform: translateX(5px)  rotate(1.8deg); }
+  6%  { transform: translateX(-5px) rotate(-1.8deg); }
+  8%  { transform: translateX(5px)  rotate(1.8deg); }
+  10% { transform: translateX(-3px) rotate(-1deg); }
+  12% { transform: translateX(3px)  rotate(1deg); }
+  14% { transform: translateX(-1px) rotate(-0.4deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .talking-head.nudge { animation: none; }
 }
