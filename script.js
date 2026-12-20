@@ -50,15 +50,15 @@ document.querySelectorAll(".column img").forEach(function(letter) {
 
   var open = 0, startY = 0, startOpen = 0, dragging = false;
 
-  var MAX_ANGLE = 38; // degrees; keep in sync with the CSS rotate()
+  var MAX_ANGLE = 38; // degrees; keep in sync with the CSS rotate(); top half lifts counterclockwise
   var wedge = document.getElementById("mouthWedge");
-  var HINGE = [338, 311]; // image px (505 x 494): right edge of the head on the cut line
-  var CUT_START = [138, 216]; // image px: left edge of the head on the cut line
+  var HINGE = [138, 216]; // image px (505 x 494): back of the head (left edge) on the cut line
+  var CUT_START = [326, 305]; // image px: front of the face (right edge) on the cut line
   var animFrame = null;
 
   // The dark mouth interior is the gap between the cut line and the lifted top half
   function drawWedge(angleDeg) {
-    var a = angleDeg * Math.PI / 180;
+    var a = -angleDeg * Math.PI / 180;
     var dx = CUT_START[0] - HINGE[0], dy = CUT_START[1] - HINGE[1];
     var x = HINGE[0] + dx * Math.cos(a) - dy * Math.sin(a);
     var y = HINGE[1] + dx * Math.sin(a) + dy * Math.cos(a);

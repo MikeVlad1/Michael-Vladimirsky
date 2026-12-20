@@ -416,8 +416,8 @@ button:hover { background: #555; }
 
 .talking-head .head-top {
   clip-path: polygon(0 0, 100% 0, 100% 78.74%, 0 30.57%);
-  transform-origin: 66.9% 63%; /* hinge at the right edge of the head, on the cut line */
-  transform: rotate(calc(var(--open) * 38deg));
+  transform-origin: 27.3% 43.7%; /* hinge at the back of the head (left edge, on the cut line) */
+  transform: rotate(calc(var(--open) * -38deg));
 }
 
 /* Shake until the user has tried it, to show the mouth can be moved */
