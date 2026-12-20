@@ -42,13 +42,18 @@ document.querySelectorAll(".column img").forEach(function(letter) {
   });
 });
 
-// Talking head: drag the portrait down to open its mouth (like the Canadians
-// on South Park); it snaps shut when released. Arrow-down key works too.
+// Talking head: drag the portrait up or down to make it talk (like the
+// Canadians on South Park). A tiny drag opens the mouth fully; dragging back
+// closes it, so wiggling the mouse up and down quickly makes it talk fast.
+// It eases shut on release. Arrow-down / space also work.
 (function() {
   var head = document.getElementById("talkingHead");
   if (!head) { return; }
 
-  var open = 0, startY = 0, startOpen = 0, dragging = false, animFrame = null;
+  var GAIN = 8;           // px of drag for a full open/close
+  var JIGGLE_MS = 5000;   // reminder jiggle interval
+
+  var open = 0, lastY = 0, offset = 0, dragging = false, animFrame = null;
 
   function setOpen(v) {
     open = Math.max(0, Math.min(1, v));
@@ -66,41 +71,40 @@ document.querySelectorAll(".column img").forEach(function(letter) {
     })();
   }
 
-  function stopNudging() {
-    head.classList.remove("nudge");
-  }
-
   function release() {
     dragging = false;
     head.classList.remove("dragging");
     closeSmoothly();
   }
 
-  head.classList.add("nudge");
-
   head.addEventListener("pointerdown", function(e) {
     dragging = true;
-    startY = e.clientY;
-    startOpen = open;
+    lastY = e.clientY;
+    offset = 0;
     head.classList.add("dragging");
+    head.classList.remove("jiggle");
     cancelAnimationFrame(animFrame);
-    stopNudging();
     head.setPointerCapture(e.pointerId);
     e.preventDefault();
   });
 
+  // The jaw follows a leash GAIN px long: the mouth is open in proportion to
+  // how far the pointer is from the leash's anchor, in either direction.
+  // Reversing direction therefore closes it after GAIN px and opens it again
+  // after another GAIN px, so drag speed sets talking speed.
   head.addEventListener("pointermove", function(e) {
-    if (dragging) {
-      setOpen(startOpen + (e.clientY - startY) / 120);
-    }
+    if (!dragging) { return; }
+    offset += e.clientY - lastY;
+    lastY = e.clientY;
+    offset = Math.max(-GAIN, Math.min(GAIN, offset));
+    setOpen(Math.abs(offset) / GAIN);
   });
 
   head.addEventListener("pointerup", release);
   head.addEventListener("pointercancel", release);
 
   head.addEventListener("keydown", function(e) {
-    if (e.key === "ArrowDown" || e.key === " ") {
-      stopNudging();
+    if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === " ") {
       cancelAnimationFrame(animFrame);
       setOpen(1);
       e.preventDefault();
@@ -108,8 +112,20 @@ document.querySelectorAll(".column img").forEach(function(letter) {
   });
 
   head.addEventListener("keyup", function(e) {
-    if (e.key === "ArrowDown" || e.key === " ") {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === " ") {
       closeSmoothly();
     }
   });
+
+  // Jiggle left and right every 5 seconds to hint that the head is clickable
+  head.addEventListener("animationend", function() {
+    head.classList.remove("jiggle");
+  });
+  setInterval(function() {
+    if (!dragging && open === 0 && !document.hidden) {
+      head.classList.remove("jiggle");
+      void head.offsetWidth; // restart the animation
+      head.classList.add("jiggle");
+    }
+  }, JIGGLE_MS);
 })();
