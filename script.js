@@ -28,3 +28,16 @@ window.addEventListener("load", function() {
 
 
 
+
+// Letter animation on the home page: play the full spin once per mouse-over,
+// even if the cursor leaves the letter before the animation finishes.
+document.querySelectorAll(".column img").forEach(function(letter) {
+  letter.addEventListener("pointerenter", function() {
+    if (!letter.classList.contains("spin")) {
+      letter.classList.add("spin");
+    }
+  });
+  letter.addEventListener("animationend", function() {
+    letter.classList.remove("spin");
+  });
+});
