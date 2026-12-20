@@ -125,7 +125,7 @@ body {
 .column img.spin {
   position: relative;
   z-index: 5; /* enlarged letter draws over its neighbours */
-  animation: letter-spin 1.2s ease-in-out;
+  animation: letter-spin 0.8s ease-in-out;
 }
 
 @keyframes letter-spin {
